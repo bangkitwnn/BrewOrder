@@ -1,0 +1,1704 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#5A3E2B">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>BrewOrder - Pesan Kopi Tanpa Antre</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --coffee-brown: #5A3E2B;
+            --cream-latte: #F8EAD8;
+            --gold-matte: #C8A97E;
+            --dark-bg: #1a1a1a;
+            --dark-card: #2d2d2d;
+            --dark-text: #e0e0e0;
+        }
+        
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--cream-latte);
+            color: var(--coffee-brown);
+            min-height: 100vh;
+            padding-bottom: 80px;
+            transition: all 0.3s ease;
+        }
+        
+        body.dark-mode {
+            background: var(--dark-bg);
+            color: var(--dark-text);
+        }
+        
+        h1, h2, h3, h4, h5, h6 { font-family: 'Poppins', sans-serif; }
+        
+        .page { display: none; padding: 15px; padding-top: 70px; }
+        .page.active { display: block; animation: fadeIn 0.3s ease; }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Header */
+        .app-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: var(--coffee-brown);
+            color: white;
+            padding: 15px 20px;
+            z-index: 1000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.1);
+        }
+        
+        .app-header h1 {
+            font-size: 1.3rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .header-actions { display: flex; gap: 15px; align-items: center; }
+        .header-actions i { cursor: pointer; font-size: 1.2rem; }
+        
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            box-shadow: 0 -2px 15px rgba(0,0,0,0.1);
+            z-index: 1000;
+        }
+        
+        body.dark-mode .bottom-nav { background: var(--dark-card); }
+        
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            color: #999;
+            transition: all 0.3s ease;
+            padding: 5px 15px;
+            border-radius: 10px;
+        }
+        
+        .nav-item.active { color: var(--coffee-brown); }
+        .nav-item i { font-size: 1.3rem; margin-bottom: 3px; }
+        .nav-item span { font-size: 0.7rem; font-weight: 500; }
+        
+        .cart-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #e74c3c;
+            color: white;
+            font-size: 0.6rem;
+            padding: 2px 6px;
+            border-radius: 10px;
+        }
+        
+        /* Cards */
+        .card-custom {
+            background: white;
+            border-radius: 16px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            border: none;
+            transition: all 0.3s ease;
+        }
+        
+        body.dark-mode .card-custom { background: var(--dark-card); }
+        
+        /* Promo Banner */
+        .promo-banner {
+            background: linear-gradient(135deg, var(--coffee-brown), var(--gold-matte));
+            border-radius: 16px;
+            padding: 20px;
+            color: white;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .promo-banner::after {
+            content: '☕';
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 4rem;
+            opacity: 0.3;
+        }
+        
+        .promo-banner h3 { font-size: 1.1rem; margin-bottom: 5px; }
+        .promo-banner p { font-size: 0.85rem; opacity: 0.9; margin-bottom: 10px; }
+        
+        .promo-code {
+            background: rgba(255,255,255,0.2);
+            padding: 5px 12px;
+            border-radius: 8px;
+            font-weight: 600;
+            display: inline-block;
+        }
+        
+        /* Category Tabs */
+        .category-tabs {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding: 10px 0;
+            margin-bottom: 15px;
+        }
+        
+        .category-tabs::-webkit-scrollbar { display: none; }
+        
+        .cat-tab {
+            background: white;
+            border: 2px solid transparent;
+            padding: 8px 18px;
+            border-radius: 25px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.3s ease;
+        }
+        
+        body.dark-mode .cat-tab { background: var(--dark-card); color: var(--dark-text); }
+        
+        .cat-tab.active {
+            background: var(--coffee-brown);
+            color: white;
+            border-color: var(--coffee-brown);
+        }
+        
+        /* Menu Item */
+        .menu-item {
+            display: flex;
+            gap: 12px;
+            padding: 12px;
+            background: white;
+            border-radius: 14px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        body.dark-mode .menu-item { background: var(--dark-card); }
+        
+        .menu-item:hover { transform: translateY(-2px); box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        
+        .menu-img {
+            width: 80px;
+            height: 80px;
+            background: var(--cream-latte);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+        }
+        
+        .menu-info { flex: 1; }
+        .menu-info h4 { font-size: 0.95rem; margin-bottom: 3px; }
+        .menu-info p { font-size: 0.75rem; color: #888; margin-bottom: 5px; }
+        
+        .menu-price {
+            color: var(--coffee-brown);
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+        
+        .bestseller-badge {
+            background: var(--gold-matte);
+            color: white;
+            font-size: 0.65rem;
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin-left: 5px;
+        }
+        
+        /* Buttons */
+        .btn-coffee {
+            background: var(--coffee-brown);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            font-weight: 500;
+            box-shadow: 0 4px 15px rgba(90,62,43,0.3);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-coffee:hover {
+            background: var(--gold-matte);
+            color: white;
+            transform: translateY(-2px);
+        }
+        
+        .btn-outline-coffee {
+            background: transparent;
+            color: var(--coffee-brown);
+            border: 2px solid var(--coffee-brown);
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-outline-coffee:hover {
+            background: var(--coffee-brown);
+            color: white;
+        }
+        
+        /* Modal */
+        .modal-content {
+            border-radius: 20px;
+            border: none;
+        }
+        
+        body.dark-mode .modal-content { background: var(--dark-card); color: var(--dark-text); }
+        
+        .modal-header {
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+            padding: 20px;
+        }
+        
+        .modal-body { padding: 20px; }
+        
+        /* Customization Options */
+        .option-group { margin-bottom: 20px; }
+        .option-group label { font-weight: 600; font-size: 0.9rem; margin-bottom: 10px; display: block; }
+        
+        .option-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+        
+        .option-btn {
+            padding: 8px 16px;
+            border: 2px solid #ddd;
+            border-radius: 20px;
+            background: white;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        body.dark-mode .option-btn { background: var(--dark-bg); border-color: #444; color: var(--dark-text); }
+        
+        .option-btn.selected {
+            border-color: var(--coffee-brown);
+            background: var(--coffee-brown);
+            color: white;
+        }
+        
+        .option-btn .extra-price { font-size: 0.7rem; opacity: 0.8; }
+        
+        /* Cart Item */
+        .cart-item {
+            display: flex;
+            gap: 12px;
+            padding: 15px;
+            background: white;
+            border-radius: 14px;
+            margin-bottom: 12px;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        
+        body.dark-mode .cart-item { background: var(--dark-card); }
+        
+        .cart-item.swiped { transform: translateX(-80px); }
+        
+        .delete-btn {
+            position: absolute;
+            right: -70px;
+            top: 0;
+            bottom: 0;
+            width: 60px;
+            background: #e74c3c;
+            border-radius: 0 14px 14px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            cursor: pointer;
+        }
+        
+        .quantity-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 8px;
+        }
+        
+        .qty-btn {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 2px solid var(--coffee-brown);
+            background: transparent;
+            color: var(--coffee-brown);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        
+        /* Order Status */
+        .status-timeline {
+            display: flex;
+            justify-content: space-between;
+            margin: 30px 0;
+            position: relative;
+        }
+        
+        .status-timeline::before {
+            content: '';
+            position: absolute;
+            top: 20px;
+            left: 10%;
+            right: 10%;
+            height: 3px;
+            background: #ddd;
+        }
+        
+        .status-step {
+            text-align: center;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .status-icon {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: #ddd;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 8px;
+            color: white;
+            font-size: 1.2rem;
+        }
+        
+        .status-step.active .status-icon { background: var(--coffee-brown); }
+        .status-step.completed .status-icon { background: #27ae60; }
+        .status-step span { font-size: 0.7rem; color: #888; }
+        
+        /* Loading Animation */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            flex-direction: column;
+        }
+        
+        .loading-overlay.show { display: flex; }
+        
+        .coffee-cup {
+            font-size: 5rem;
+            animation: shake 0.5s ease-in-out infinite;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: rotate(-5deg); }
+            50% { transform: rotate(5deg); }
+        }
+        
+        .loading-text { color: white; margin-top: 20px; font-size: 1.1rem; }
+        
+        /* Login Page */
+        .login-container {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: linear-gradient(180deg, var(--cream-latte) 0%, white 100%);
+        }
+        
+        .latte-art {
+            font-size: 6rem;
+            margin-bottom: 20px;
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .login-form {
+            width: 100%;
+            max-width: 350px;
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+        
+        .form-control-custom {
+            border: 2px solid #eee;
+            border-radius: 12px;
+            padding: 12px 15px;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+        
+        .form-control-custom:focus {
+            border-color: var(--coffee-brown);
+            box-shadow: 0 0 0 3px rgba(90,62,43,0.1);
+        }
+        
+        /* Rating Stars */
+        .rating-stars { display: flex; gap: 5px; }
+        .rating-stars i { font-size: 1.5rem; color: #ddd; cursor: pointer; transition: all 0.2s; }
+        .rating-stars i.active { color: var(--gold-matte); }
+        
+        /* Branch Selector */
+        .branch-card {
+            padding: 15px;
+            border: 2px solid #eee;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .branch-card.selected { border-color: var(--coffee-brown); background: rgba(90,62,43,0.05); }
+        .branch-card h5 { font-size: 0.95rem; margin-bottom: 3px; }
+        .branch-card p { font-size: 0.8rem; color: #888; margin: 0; }
+        
+        /* Search */
+        .search-box {
+            position: relative;
+            margin-bottom: 15px;
+        }
+        
+        .search-box input {
+            width: 100%;
+            padding: 12px 15px 12px 45px;
+            border: none;
+            border-radius: 12px;
+            background: white;
+            font-size: 0.9rem;
+        }
+        
+        body.dark-mode .search-box input { background: var(--dark-card); color: var(--dark-text); }
+        
+        .search-box i {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #888;
+        }
+        
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 50px 20px;
+        }
+        
+        .empty-state i { font-size: 4rem; color: #ddd; margin-bottom: 15px; }
+        .empty-state h4 { color: #888; margin-bottom: 10px; }
+        .empty-state p { color: #aaa; font-size: 0.9rem; }
+        
+        /* Voucher */
+        .voucher-input {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .voucher-input input { flex: 1; }
+        
+        .voucher-applied {
+            background: rgba(39,174,96,0.1);
+            border: 1px solid #27ae60;
+            padding: 10px 15px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .voucher-applied span { color: #27ae60; font-weight: 500; }
+        
+        /* Responsive */
+        @media (min-width: 768px) {
+            body { max-width: 480px; margin: 0 auto; box-shadow: 0 0 50px rgba(0,0,0,0.1); }
+            .bottom-nav { max-width: 480px; left: 50%; transform: translateX(-50%); }
+            .app-header { max-width: 480px; left: 50%; transform: translateX(-50%); }
+        }
+        
+        /* Toast */
+        .toast-custom {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--coffee-brown);
+            color: white;
+            padding: 12px 25px;
+            border-radius: 25px;
+            font-size: 0.9rem;
+            z-index: 9999;
+            animation: slideUp 0.3s ease;
+            display: none;
+        }
+        
+        .toast-custom.show { display: block; }
+        
+        @keyframes slideUp {
+            from { transform: translate(-50%, 20px); opacity: 0; }
+            to { transform: translate(-50%, 0); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="app-header">
+        <h1>☕ BrewOrder</h1>
+        <div class="header-actions">
+            <i class="fas fa-moon" id="darkModeToggle" title="Mode Gelap"></i>
+            <i class="fas fa-bell" onclick="showNotifications()"></i>
+        </div>
+    </header>
+
+    <!-- Login Page -->
+    <div class="page" id="loginPage">
+        <div class="login-container">
+            <div class="latte-art">☕</div>
+            <h2 style="margin-bottom: 5px;">Selamat Datang!</h2>
+            <p style="color: #888; margin-bottom: 25px;">Pesan kopi favoritmu tanpa antre</p>
+            <div class="login-form">
+                <div class="mb-3">
+                    <input type="text" class="form-control form-control-custom" id="loginEmail" placeholder="Email atau No. HP">
+                </div>
+                <div class="mb-3">
+                    <input type="password" class="form-control form-control-custom" id="loginPassword" placeholder="Password">
+                </div>
+                <button class="btn btn-coffee w-100 mb-3" onclick="doLogin()">Masuk</button>
+                <button class="btn btn-outline-coffee w-100" onclick="doLogin()">
+                    <i class="fab fa-google me-2"></i>Login dengan Google
+                </button>
+                <p class="text-center mt-3" style="font-size: 0.85rem; color: #888;">
+                    Belum punya akun? <a href="#" style="color: var(--coffee-brown);">Daftar</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Home Page -->
+    <div class="page" id="homePage">
+        <!-- Branch Selector -->
+        <div class="card-custom" onclick="showBranchModal()" style="cursor: pointer;">
+            <div class="d-flex align-items-center gap-2">
+                <i class="fas fa-map-marker-alt" style="color: var(--gold-matte);"></i>
+                <div>
+                    <small style="color: #888;">Ambil pesanan di</small>
+                    <h6 class="mb-0" id="selectedBranch">BrewOrder - Sudirman</h6>
+                </div>
+                <i class="fas fa-chevron-right ms-auto"></i>
+            </div>
+        </div>
+
+        <!-- Promo Banner -->
+        <div class="promo-banner">
+            <h3>🎉 Promo Hari Ini!</h3>
+            <p>Diskon 20% untuk semua minuman kopi. Gunakan kode:</p>
+            <span class="promo-code">KOPIENAK20</span>
+        </div>
+
+        <!-- Search -->
+        <div class="search-box">
+            <i class="fas fa-search"></i>
+            <input type="text" placeholder="Cari menu favorit..." id="searchInput" oninput="searchMenu()">
+        </div>
+
+        <!-- Recommended -->
+        <h5 class="mb-3">✨ Rekomendasi Untukmu</h5>
+        <div class="d-flex gap-3 overflow-auto pb-2 mb-4" id="recommendedMenu" style="scroll-snap-type: x mandatory;">
+        </div>
+
+        <!-- Best Seller -->
+        <h5 class="mb-3">🔥 Best Seller</h5>
+        <div id="bestsellerMenu"></div>
+    </div>
+
+    <!-- Menu Page -->
+    <div class="page" id="menuPage">
+        <h4 class="mb-3">Menu Kami</h4>
+        
+        <!-- Category Tabs -->
+        <div class="category-tabs" id="categoryTabs">
+            <div class="cat-tab active" data-cat="all">Semua</div>
+            <div class="cat-tab" data-cat="coffee">Kopi</div>
+            <div class="cat-tab" data-cat="non-coffee">Non-Coffee</div>
+            <div class="cat-tab" data-cat="snack">Snack</div>
+        </div>
+
+        <!-- Menu List -->
+        <div id="menuList"></div>
+    </div>
+
+    <!-- Cart Page -->
+    <div class="page" id="cartPage">
+        <h4 class="mb-3">Keranjang Kamu</h4>
+        
+        <div id="cartEmpty" class="empty-state">
+            <i class="fas fa-shopping-bag"></i>
+            <h4>Keranjang Kosong</h4>
+            <p>Yuk, tambahkan menu favoritmu!</p>
+            <button class="btn btn-coffee mt-3" onclick="navigateTo('menu')">Lihat Menu</button>
+        </div>
+
+        <div id="cartContent" style="display: none;">
+            <div id="cartItems"></div>
+            
+            <!-- Voucher -->
+            <div class="card-custom">
+                <label class="mb-2" style="font-weight: 600; font-size: 0.9rem;">Punya voucher?</label>
+                <div class="voucher-input">
+                    <input type="text" class="form-control form-control-custom" id="voucherInput" placeholder="Masukkan kode">
+                    <button class="btn btn-coffee" onclick="applyVoucher()">Pakai</button>
+                </div>
+                <div id="voucherApplied" class="voucher-applied" style="display: none;">
+                    <span><i class="fas fa-check-circle me-2"></i>KOPIENAK20 - Diskon 20%</span>
+                    <i class="fas fa-times" style="cursor: pointer;" onclick="removeVoucher()"></i>
+                </div>
+            </div>
+
+            <!-- Summary -->
+            <div class="card-custom">
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Subtotal</span>
+                    <span id="subtotal">Rp 0</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2" id="discountRow" style="display: none !important;">
+                    <span style="color: #27ae60;">Diskon</span>
+                    <span style="color: #27ae60;" id="discount">- Rp 0</span>
+                </div>
+                <hr>
+                <div class="d-flex justify-content-between">
+                    <strong>Total</strong>
+                    <strong id="total" style="color: var(--coffee-brown);">Rp 0</strong>
+                </div>
+            </div>
+
+            <!-- Payment Method -->
+            <div class="card-custom">
+                <label class="mb-2" style="font-weight: 600; font-size: 0.9rem;">Metode Pembayaran</label>
+                <div class="option-btns">
+                    <div class="option-btn selected" data-payment="qris" onclick="selectPayment(this)">
+                        <i class="fas fa-qrcode me-1"></i> QRIS
+                    </div>
+                    <div class="option-btn" data-payment="ewallet" onclick="selectPayment(this)">
+                        <i class="fas fa-wallet me-1"></i> E-Wallet
+                    </div>
+                    <div class="option-btn" data-payment="cash" onclick="selectPayment(this)">
+                        <i class="fas fa-money-bill me-1"></i> Cash
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn btn-coffee w-100 py-3" onclick="placeOrder()">
+                <i class="fas fa-shopping-bag me-2"></i>Pesan Sekarang
+            </button>
+        </div>
+    </div>
+
+    <!-- Account Page -->
+    <div class="page" id="accountPage">
+        <div class="card-custom text-center mb-4">
+            <div style="width: 80px; height: 80px; background: var(--cream-latte); border-radius: 50%; margin: 0 auto 15px; display: flex; align-items: center; justify-content: center; font-size: 2rem;">
+                👤
+            </div>
+            <h5 id="userName">Coffee Lover</h5>
+            <p style="color: #888; font-size: 0.85rem;" id="userEmail">user@email.com</p>
+        </div>
+
+        <div class="card-custom">
+            <div class="d-flex justify-content-between align-items-center py-2" onclick="showOrders()">
+                <span><i class="fas fa-receipt me-3" style="color: var(--gold-matte);"></i>Riwayat Pesanan</span>
+                <i class="fas fa-chevron-right" style="color: #ccc;"></i>
+            </div>
+            <hr class="my-2">
+            <div class="d-flex justify-content-between align-items-center py-2" onclick="showActiveOrder()">
+                <span><i class="fas fa-clock me-3" style="color: var(--gold-matte);"></i>Pesanan Aktif</span>
+                <i class="fas fa-chevron-right" style="color: #ccc;"></i>
+            </div>
+            <hr class="my-2">
+            <div class="d-flex justify-content-between align-items-center py-2">
+                <span><i class="fas fa-moon me-3" style="color: var(--gold-matte);"></i>Mode Gelap</span>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="darkModeSwitch" onchange="toggleDarkMode()">
+                </div>
+            </div>
+        </div>
+
+        <div class="card-custom">
+            <div class="d-flex justify-content-between align-items-center py-2" onclick="doLogout()">
+                <span style="color: #e74c3c;"><i class="fas fa-sign-out-alt me-3"></i>Keluar</span>
+                <i class="fas fa-chevron-right" style="color: #ccc;"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order Status Page -->
+    <div class="page" id="orderStatusPage">
+        <div class="d-flex align-items-center mb-4">
+            <i class="fas fa-arrow-left me-3" style="cursor: pointer;" onclick="navigateTo('home')"></i>
+            <h4 class="mb-0">Status Pesanan</h4>
+        </div>
+
+        <div class="card-custom">
+            <div class="d-flex justify-content-between mb-2">
+                <span style="color: #888;">No. Pesanan</span>
+                <strong id="orderNumber">#BRW001</strong>
+            </div>
+            <div class="d-flex justify-content-between">
+                <span style="color: #888;">Estimasi Selesai</span>
+                <strong id="estimatedTime">~10 menit</strong>
+            </div>
+        </div>
+
+        <div class="status-timeline">
+            <div class="status-step completed" id="step1">
+                <div class="status-icon"><i class="fas fa-check"></i></div>
+                <span>Diterima</span>
+            </div>
+            <div class="status-step active" id="step2">
+                <div class="status-icon"><i class="fas fa-blender"></i></div>
+                <span>Diproses</span>
+            </div>
+            <div class="status-step" id="step3">
+                <div class="status-icon"><i class="fas fa-coffee"></i></div>
+                <span>Siap</span>
+            </div>
+        </div>
+
+        <div class="card-custom text-center">
+            <div style="font-size: 4rem; margin-bottom: 10px;">☕</div>
+            <h5 id="statusMessage">Barista sedang menyiapkan pesananmu...</h5>
+            <p style="color: #888; font-size: 0.85rem;">Kami akan memberitahumu saat pesanan siap diambil</p>
+        </div>
+
+        <div class="card-custom">
+            <h6 class="mb-3">Detail Pesanan</h6>
+            <div id="orderDetails"></div>
+        </div>
+    </div>
+
+    <!-- Order History Page -->
+    <div class="page" id="historyPage">
+        <div class="d-flex align-items-center mb-4">
+            <i class="fas fa-arrow-left me-3" style="cursor: pointer;" onclick="navigateTo('account')"></i>
+            <h4 class="mb-0">Riwayat Pesanan</h4>
+        </div>
+        <div id="historyList"></div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+        <div class="nav-item active" data-page="home" onclick="navigateTo('home')">
+            <i class="fas fa-home"></i>
+            <span>Home</span>
+        </div>
+        <div class="nav-item" data-page="menu" onclick="navigateTo('menu')">
+            <i class="fas fa-coffee"></i>
+            <span>Menu</span>
+        </div>
+        <div class="nav-item" data-page="cart" onclick="navigateTo('cart')" style="position: relative;">
+            <i class="fas fa-shopping-bag"></i>
+            <span>Keranjang</span>
+            <span class="cart-badge" id="cartBadge" style="display: none;">0</span>
+        </div>
+        <div class="nav-item" data-page="account" onclick="navigateTo('account')">
+            <i class="fas fa-user"></i>
+            <span>Akun</span>
+        </div>
+    </nav>
+
+    <!-- Item Detail Modal -->
+    <div class="modal fade" id="itemModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalItemName">Item</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="text-center mb-4">
+                        <div style="font-size: 5rem;" id="modalItemIcon">☕</div>
+                        <p style="color: #888; font-size: 0.85rem;" id="modalItemDesc">Deskripsi item</p>
+                    </div>
+
+                    <div class="option-group" id="sizeOptions">
+                        <label>Ukuran</label>
+                        <div class="option-btns">
+                            <div class="option-btn selected" data-size="regular" data-price="0" onclick="selectOption(this, 'size')">Regular</div>
+                            <div class="option-btn" data-size="medium" data-price="5000" onclick="selectOption(this, 'size')">Medium <span class="extra-price">+5rb</span></div>
+                            <div class="option-btn" data-size="large" data-price="10000" onclick="selectOption(this, 'size')">Large <span class="extra-price">+10rb</span></div>
+                        </div>
+                    </div>
+
+                    <div class="option-group" id="iceOptions">
+                        <label>Ice Level</label>
+                        <div class="option-btns">
+                            <div class="option-btn" data-ice="no" onclick="selectOption(this, 'ice')">No Ice</div>
+                            <div class="option-btn" data-ice="less" onclick="selectOption(this, 'ice')">Less Ice</div>
+                            <div class="option-btn selected" data-ice="normal" onclick="selectOption(this, 'ice')">Normal</div>
+                            <div class="option-btn" data-ice="extra" onclick="selectOption(this, 'ice')">Extra Ice</div>
+                        </div>
+                    </div>
+
+                    <div class="option-group" id="sugarOptions">
+                        <label>Sugar Level</label>
+                        <div class="option-btns">
+                            <div class="option-btn" data-sugar="0" onclick="selectOption(this, 'sugar')">0%</div>
+                            <div class="option-btn" data-sugar="25" onclick="selectOption(this, 'sugar')">25%</div>
+                            <div class="option-btn selected" data-sugar="50" onclick="selectOption(this, 'sugar')">50%</div>
+                            <div class="option-btn" data-sugar="75" onclick="selectOption(this, 'sugar')">75%</div>
+                            <div class="option-btn" data-sugar="100" onclick="selectOption(this, 'sugar')">100%</div>
+                        </div>
+                    </div>
+
+                    <div class="option-group" id="milkOptions">
+                        <label>Pilihan Susu</label>
+                        <div class="option-btns">
+                            <div class="option-btn selected" data-milk="regular" data-price="0" onclick="selectOption(this, 'milk')">Regular</div>
+                            <div class="option-btn" data-milk="oat" data-price="8000" onclick="selectOption(this, 'milk')">Oat Milk <span class="extra-price">+8rb</span></div>
+                            <div class="option-btn" data-milk="almond" data-price="8000" onclick="selectOption(this, 'milk')">Almond <span class="extra-price">+8rb</span></div>
+                        </div>
+                    </div>
+
+                    <div class="option-group">
+                        <label>Add-ons</label>
+                        <div class="option-btns" id="addonsOptions">
+                            <div class="option-btn" data-addon="espresso" data-price="5000" onclick="toggleAddon(this)">Extra Shot <span class="extra-price">+5rb</span></div>
+                            <div class="option-btn" data-addon="boba" data-price="5000" onclick="toggleAddon(this)">Boba <span class="extra-price">+5rb</span></div>
+                            <div class="option-btn" data-addon="cheese" data-price="7000" onclick="toggleAddon(this)">Cheese Foam <span class="extra-price">+7rb</span></div>
+                            <div class="option-btn" data-addon="whipcream" data-price="5000" onclick="toggleAddon(this)">Whip Cream <span class="extra-price">+5rb</span></div>
+                        </div>
+                    </div>
+
+                    <div class="option-group">
+                        <label>Catatan</label>
+                        <textarea class="form-control form-control-custom" id="itemNotes" rows="2" placeholder="Tambahkan catatan khusus..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer" style="border: none; padding: 15px 20px;">
+                    <div class="d-flex justify-content-between align-items-center w-100">
+                        <div>
+                            <small style="color: #888;">Total Harga</small>
+                            <h4 class="mb-0" id="modalTotalPrice" style="color: var(--coffee-brown);">Rp 0</h4>
+                        </div>
+                        <button class="btn btn-coffee" onclick="addToCart()">
+                            <i class="fas fa-plus me-2"></i>Tambah
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Branch Modal -->
+    <div class="modal fade" id="branchModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Pilih Cabang</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="branch-card selected" data-branch="BrewOrder - Sudirman" onclick="selectBranch(this)">
+                        <h5>BrewOrder - Sudirman</h5>
+                        <p><i class="fas fa-map-marker-alt me-1"></i>Jl. Sudirman No. 123</p>
+                        <small style="color: #27ae60;"><i class="fas fa-clock me-1"></i>Buka • 0.5 km</small>
+                    </div>
+                    <div class="branch-card" data-branch="BrewOrder - Thamrin" onclick="selectBranch(this)">
+                        <h5>BrewOrder - Thamrin</h5>
+                        <p><i class="fas fa-map-marker-alt me-1"></i>Jl. Thamrin No. 456</p>
+                        <small style="color: #27ae60;"><i class="fas fa-clock me-1"></i>Buka • 1.2 km</small>
+                    </div>
+                    <div class="branch-card" data-branch="BrewOrder - Kuningan" onclick="selectBranch(this)">
+                        <h5>BrewOrder - Kuningan</h5>
+                        <p><i class="fas fa-map-marker-alt me-1"></i>Jl. Kuningan No. 789</p>
+                        <small style="color: #e74c3c;"><i class="fas fa-clock me-1"></i>Tutup • 2.0 km</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rating Modal -->
+    <div class="modal fade" id="ratingModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-body text-center py-4">
+                    <div style="font-size: 4rem; margin-bottom: 15px;">🎉</div>
+                    <h4>Pesanan Selesai!</h4>
+                    <p style="color: #888;">Bagaimana pesananmu?</p>
+                    <div class="rating-stars justify-content-center mb-3" id="ratingStars">
+                        <i class="fas fa-star" data-rating="1" onclick="setRating(1)"></i>
+                        <i class="fas fa-star" data-rating="2" onclick="setRating(2)"></i>
+                        <i class="fas fa-star" data-rating="3" onclick="setRating(3)"></i>
+                        <i class="fas fa-star" data-rating="4" onclick="setRating(4)"></i>
+                        <i class="fas fa-star" data-rating="5" onclick="setRating(5)"></i>
+                    </div>
+                    <textarea class="form-control form-control-custom mb-3" placeholder="Tulis feedback (opsional)..." rows="3" id="feedbackText"></textarea>
+                    <button class="btn btn-coffee w-100" onclick="submitRating()">Kirim Feedback</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="coffee-cup">☕</div>
+        <div class="loading-text">Memproses pesanan...</div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast-custom" id="toast">Item ditambahkan ke keranjang</div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Menu Data
+        const menuData = [
+            { id: 1, name: "Espresso", cat: "coffee", price: 18000, icon: "☕", desc: "Kopi pekat penuh cita rasa", bestseller: true },
+            { id: 2, name: "Americano", cat: "coffee", price: 22000, icon: "☕", desc: "Espresso dengan air panas", bestseller: true },
+            { id: 3, name: "Cappuccino", cat: "coffee", price: 28000, icon: "☕", desc: "Espresso, steamed milk, foam", bestseller: false },
+            { id: 4, name: "Cafe Latte", cat: "coffee", price: 28000, icon: "🥛", desc: "Espresso dengan susu creamy", bestseller: true },
+            { id: 5, name: "Caramel Macchiato", cat: "coffee", price: 35000, icon: "🍯", desc: "Vanilla, susu, espresso, caramel", bestseller: true },
+            { id: 6, name: "Mocha", cat: "coffee", price: 32000, icon: "🍫", desc: "Espresso, cokelat, susu", bestseller: false },
+            { id: 7, name: "Hazelnut Latte", cat: "coffee", price: 32000, icon: "🌰", desc: "Latte dengan sirup hazelnut", bestseller: false },
+            { id: 8, name: "Vanilla Latte", cat: "coffee", price: 30000, icon: "🍦", desc: "Latte dengan sirup vanilla", bestseller: false },
+            { id: 9, name: "Matcha Latte", cat: "non-coffee", price: 30000, icon: "🍵", desc: "Green tea premium Jepang", bestseller: true },
+            { id: 10, name: "Taro Latte", cat: "non-coffee", price: 28000, icon: "🟣", desc: "Minuman taro creamy", bestseller: false },
+            { id: 11, name: "Chocolate", cat: "non-coffee", price: 25000, icon: "🍫", desc: "Cokelat premium Belgium", bestseller: true },
+            { id: 12, name: "Red Velvet", cat: "non-coffee", price: 30000, icon: "🔴", desc: "Red velvet cream cheese", bestseller: false },
+            { id: 13, name: "Thai Tea", cat: "non-coffee", price: 25000, icon: "🧋", desc: "Teh Thailand klasik", bestseller: false },
+            { id: 14, name: "Lemon Tea", cat: "non-coffee", price: 20000, icon: "🍋", desc: "Teh lemon segar", bestseller: false },
+            { id: 15, name: "Croissant", cat: "snack", price: 25000, icon: "🥐", desc: "Butter croissant renyah", bestseller: true },
+            { id: 16, name: "Banana Bread", cat: "snack", price: 22000, icon: "🍞", desc: "Roti pisang homemade", bestseller: false },
+            { id: 17, name: "Cookies", cat: "snack", price: 15000, icon: "🍪", desc: "Chocolate chip cookies", bestseller: true },
+            { id: 18, name: "Cheesecake", cat: "snack", price: 35000, icon: "🍰", desc: "New York cheesecake", bestseller: false },
+            { id: 19, name: "French Fries", cat: "snack", price: 20000, icon: "🍟", desc: "Kentang goreng crispy", bestseller: false },
+            { id: 20, name: "Sandwich", cat: "snack", price: 30000, icon: "🥪", desc: "Club sandwich premium", bestseller: false }
+        ];
+
+        // App State
+        let cart = JSON.parse(localStorage.getItem('breworder_cart')) || [];
+        let currentItem = null;
+        let selectedAddons = [];
+        let isLoggedIn = localStorage.getItem('breworder_logged') === 'true';
+        let orderHistory = JSON.parse(localStorage.getItem('breworder_history')) || [];
+        let activeOrder = JSON.parse(localStorage.getItem('breworder_active')) || null;
+        let voucherApplied = false;
+        let currentRating = 0;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            if (isLoggedIn) {
+                navigateTo('home');
+                document.getElementById('userName').textContent = localStorage.getItem('breworder_name') || 'Coffee Lover';
+                document.getElementById('userEmail').textContent = localStorage.getItem('breworder_email') || 'user@email.com';
+            } else {
+                showLogin();
+            }
+            renderMenu();
+            renderCart();
+            updateCartBadge();
+            renderRecommended();
+            renderBestseller();
+            
+            if (localStorage.getItem('breworder_dark') === 'true') {
+                document.body.classList.add('dark-mode');
+                document.getElementById('darkModeSwitch').checked = true;
+            }
+
+            if (activeOrder) checkOrderStatus();
+        });
+
+        // Navigation
+        function navigateTo(page) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            
+            document.getElementById(page + 'Page').classList.add('active');
+            document.querySelector(`.nav-item[data-page="${page}"]`)?.classList.add('active');
+            
+            if (page === 'cart') renderCart();
+            if (page === 'history') renderHistory();
+        }
+
+        function showLogin() {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById('loginPage').classList.add('active');
+            document.querySelector('.bottom-nav').style.display = 'none';
+            document.querySelector('.app-header').style.display = 'none';
+        }
+
+        function doLogin() {
+            const email = document.getElementById('loginEmail').value || 'user@email.com';
+            localStorage.setItem('breworder_logged', 'true');
+            localStorage.setItem('breworder_email', email);
+            localStorage.setItem('breworder_name', email.split('@')[0] || 'Coffee Lover');
+            isLoggedIn = true;
+            
+            document.querySelector('.bottom-nav').style.display = 'flex';
+            document.querySelector('.app-header').style.display = 'flex';
+            document.getElementById('userName').textContent = localStorage.getItem('breworder_name');
+            document.getElementById('userEmail').textContent = email;
+            navigateTo('home');
+        }
+
+        function doLogout() {
+            localStorage.removeItem('breworder_logged');
+            isLoggedIn = false;
+            showLogin();
+        }
+
+        // Menu Rendering
+        function renderMenu(category = 'all') {
+            const list = document.getElementById('menuList');
+            const filtered = category === 'all' ? menuData : menuData.filter(m => m.cat === category);
+            
+            list.innerHTML = filtered.map(item => `
+                <div class="menu-item" onclick="openItemModal(${item.id})">
+                    <div class="menu-img">${item.icon}</div>
+                    <div class="menu-info">
+                        <h4>${item.name} ${item.bestseller ? '<span class="bestseller-badge">Best Seller</span>' : ''}</h4>
+                        <p>${item.desc}</p>
+                        <div class="menu-price">Rp ${item.price.toLocaleString('id')}</div>
+                    </div>
+                    <button class="btn btn-sm btn-coffee" onclick="event.stopPropagation(); quickAdd(${item.id})">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function renderRecommended() {
+            const container = document.getElementById('recommendedMenu');
+            const history = orderHistory.flatMap(o => o.items.map(i => i.id));
+            let recommended = menuData.filter(m => history.includes(m.id)).slice(0, 3);
+            if (recommended.length < 3) {
+                recommended = [...recommended, ...menuData.filter(m => m.bestseller && !recommended.find(r => r.id === m.id))].slice(0, 3);
+            }
+            
+            container.innerHTML = recommended.map(item => `
+                <div style="min-width: 150px; scroll-snap-align: start;">
+                    <div class="card-custom text-center" style="cursor: pointer;" onclick="openItemModal(${item.id})">
+                        <div style="font-size: 3rem; margin-bottom: 10px;">${item.icon}</div>
+                        <h6 style="font-size: 0.85rem;">${item.name}</h6>
+                        <div class="menu-price" style="font-size: 0.85rem;">Rp ${item.price.toLocaleString('id')}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderBestseller() {
+            const container = document.getElementById('bestsellerMenu');
+            const bestsellers = menuData.filter(m => m.bestseller).slice(0, 4);
+            
+            container.innerHTML = bestsellers.map(item => `
+                <div class="menu-item" onclick="openItemModal(${item.id})">
+                    <div class="menu-img">${item.icon}</div>
+                    <div class="menu-info">
+                        <h4>${item.name}</h4>
+                        <p>${item.desc}</p>
+                        <div class="menu-price">Rp ${item.price.toLocaleString('id')}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function searchMenu() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const filtered = menuData.filter(m => m.name.toLowerCase().includes(query) || m.desc.toLowerCase().includes(query));
+            
+            const list = document.getElementById('menuList');
+            list.innerHTML = filtered.map(item => `
+                <div class="menu-item" onclick="openItemModal(${item.id})">
+                    <div class="menu-img">${item.icon}</div>
+                    <div class="menu-info">
+                        <h4>${item.name}</h4>
+                        <p>${item.desc}</p>
+                        <div class="menu-price">Rp ${item.price.toLocaleString('id')}</div>
+                    </div>
+                </div>
+            `).join('');
+            
+            if (query) navigateTo('menu');
+        }
+
+        // Category Tabs
+        document.getElementById('categoryTabs').addEventListener('click', (e) => {
+            if (e.target.classList.contains('cat-tab')) {
+                document.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'));
+                e.target.classList.add('active');
+                renderMenu(e.target.dataset.cat);
+            }
+        });
+
+        // Item Modal
+        function openItemModal(id) {
+            currentItem = menuData.find(m => m.id === id);
+            selectedAddons = [];
+            
+            document.getElementById('modalItemName').textContent = currentItem.name;
+            document.getElementById('modalItemIcon').textContent = currentItem.icon;
+            document.getElementById('modalItemDesc').textContent = currentItem.desc;
+            
+            // Reset options
+            document.querySelectorAll('#itemModal .option-btn').forEach(btn => btn.classList.remove('selected'));
+            document.querySelector('[data-size="regular"]').classList.add('selected');
+            document.querySelector('[data-ice="normal"]').classList.add('selected');
+            document.querySelector('[data-sugar="50"]').classList.add('selected');
+            document.querySelector('[data-milk="regular"]').classList.add('selected');
+            document.getElementById('itemNotes').value = '';
+            
+            // Show/hide options based on category
+            const isSnack = currentItem.cat === 'snack';
+            document.getElementById('iceOptions').style.display = isSnack ? 'none' : 'block';
+            document.getElementById('sugarOptions').style.display = isSnack ? 'none' : 'block';
+            document.getElementById('milkOptions').style.display = currentItem.cat === 'coffee' ? 'block' : 'none';
+            document.getElementById('sizeOptions').style.display = isSnack ? 'none' : 'block';
+            
+            updateModalPrice();
+            new bootstrap.Modal(document.getElementById('itemModal')).show();
+        }
+
+        function selectOption(el, type) {
+            el.parentElement.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+            el.classList.add('selected');
+            updateModalPrice();
+        }
+
+        function toggleAddon(el) {
+            el.classList.toggle('selected');
+            const addon = el.dataset.addon;
+            if (el.classList.contains('selected')) {
+                selectedAddons.push({ name: addon, price: parseInt(el.dataset.price) });
+            } else {
+                selectedAddons = selectedAddons.filter(a => a.name !== addon);
+            }
+            updateModalPrice();
+        }
+
+        function updateModalPrice() {
+            if (!currentItem) return;
+            let total = currentItem.price;
+            
+            const sizeBtn = document.querySelector('#sizeOptions .option-btn.selected');
+            if (sizeBtn) total += parseInt(sizeBtn.dataset.price || 0);
+            
+            const milkBtn = document.querySelector('#milkOptions .option-btn.selected');
+            if (milkBtn) total += parseInt(milkBtn.dataset.price || 0);
+            
+            selectedAddons.forEach(a => total += a.price);
+            
+            document.getElementById('modalTotalPrice').textContent = `Rp ${total.toLocaleString('id')}`;
+        }
+
+        // Cart
+        function addToCart() {
+            const size = document.querySelector('#sizeOptions .option-btn.selected')?.dataset.size || 'regular';
+            const ice = document.querySelector('#iceOptions .option-btn.selected')?.dataset.ice || 'normal';
+            const sugar = document.querySelector('#sugarOptions .option-btn.selected')?.dataset.sugar || '50';
+            const milk = document.querySelector('#milkOptions .option-btn.selected')?.dataset.milk || 'regular';
+            const notes = document.getElementById('itemNotes').value;
+            
+            let price = currentItem.price;
+            const sizeBtn = document.querySelector('#sizeOptions .option-btn.selected');
+            if (sizeBtn) price += parseInt(sizeBtn.dataset.price || 0);
+            const milkBtn = document.querySelector('#milkOptions .option-btn.selected');
+            if (milkBtn) price += parseInt(milkBtn.dataset.price || 0);
+            selectedAddons.forEach(a => price += a.price);
+            
+            const cartItem = {
+                cartId: Date.now(),
+                id: currentItem.id,
+                name: currentItem.name,
+                icon: currentItem.icon,
+                price: price,
+                qty: 1,
+                size, ice, sugar, milk,
+                addons: [...selectedAddons],
+                notes
+            };
+            
+            cart.push(cartItem);
+            saveCart();
+            updateCartBadge();
+            
+            bootstrap.Modal.getInstance(document.getElementById('itemModal')).hide();
+            showToast('Item ditambahkan ke keranjang');
+        }
+
+        function quickAdd(id) {
+            const item = menuData.find(m => m.id === id);
+            cart.push({
+                cartId: Date.now(),
+                id: item.id,
+                name: item.name,
+                icon: item.icon,
+                price: item.price,
+                qty: 1,
+                size: 'regular',
+                ice: 'normal',
+                sugar: '50',
+                milk: 'regular',
+                addons: [],
+                notes: ''
+            });
+            saveCart();
+            updateCartBadge();
+            showToast('Item ditambahkan ke keranjang');
+        }
+
+        function renderCart() {
+            const empty = document.getElementById('cartEmpty');
+            const content = document.getElementById('cartContent');
+            const items = document.getElementById('cartItems');
+            
+            if (cart.length === 0) {
+                empty.style.display = 'block';
+                content.style.display = 'none';
+                return;
+            }
+            
+            empty.style.display = 'none';
+            content.style.display = 'block';
+            
+            items.innerHTML = cart.map(item => `
+                <div class="cart-item" id="cart-${item.cartId}" ontouchstart="handleSwipeStart(event)" ontouchmove="handleSwipeMove(event, ${item.cartId})" ontouchend="handleSwipeEnd(${item.cartId})">
+                    <div class="menu-img" style="width: 60px; height: 60px; font-size: 1.8rem;">${item.icon}</div>
+                    <div class="menu-info" style="flex: 1;">
+                        <h6 style="font-size: 0.9rem; margin-bottom: 2px;">${item.name}</h6>
+                        <small style="color: #888; font-size: 0.7rem;">
+                            ${item.size !== 'regular' ? item.size + ' • ' : ''}
+                            ${item.ice !== 'normal' ? item.ice + ' ice • ' : ''}
+                            ${item.sugar}% sugar
+                            ${item.addons.length ? ' • +' + item.addons.map(a => a.name).join(', ') : ''}
+                        </small>
+                        <div class="quantity-control">
+                            <button class="qty-btn" onclick="updateQty(${item.cartId}, -1)">-</button>
+                            <span>${item.qty}</span>
+                            <button class="qty-btn" onclick="updateQty(${item.cartId}, 1)">+</button>
+                        </div>
+                    </div>
+                    <div class="text-end">
+                        <div class="menu-price" style="font-size: 0.9rem;">Rp ${(item.price * item.qty).toLocaleString('id')}</div>
+                        <i class="fas fa-trash text-danger mt-2" style="cursor: pointer; font-size: 0.8rem;" onclick="removeFromCart(${item.cartId})"></i>
+                    </div>
+                    <div class="delete-btn" onclick="removeFromCart(${item.cartId})">
+                        <i class="fas fa-trash"></i>
+                    </div>
+                </div>
+            `).join('');
+            
+            updateCartTotal();
+        }
+
+        let swipeStartX = 0;
+        function handleSwipeStart(e) { swipeStartX = e.touches[0].clientX; }
+        function handleSwipeMove(e, cartId) {
+            const diff = swipeStartX - e.touches[0].clientX;
+            const el = document.getElementById(`cart-${cartId}`);
+            if (diff > 50) el.classList.add('swiped');
+            else el.classList.remove('swiped');
+        }
+        function handleSwipeEnd(cartId) {
+            setTimeout(() => {
+                const el = document.getElementById(`cart-${cartId}`);
+                if (el && !el.matches(':hover')) el.classList.remove('swiped');
+            }, 3000);
+        }
+
+        function updateQty(cartId, delta) {
+            const item = cart.find(c => c.cartId === cartId);
+            if (item) {
+                item.qty += delta;
+                if (item.qty <= 0) removeFromCart(cartId);
+                else { saveCart(); renderCart(); }
+            }
+        }
+
+        function removeFromCart(cartId) {
+            cart = cart.filter(c => c.cartId !== cartId);
+            saveCart();
+            renderCart();
+            updateCartBadge();
+        }
+
+        function updateCartTotal() {
+            const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            let discount = 0;
+            
+            if (voucherApplied) {
+                discount = subtotal * 0.2;
+                document.getElementById('discountRow').style.display = 'flex !important';
+                document.getElementById('discountRow').style.cssText = 'display: flex !important';
+                document.getElementById('discount').textContent = `- Rp ${discount.toLocaleString('id')}`;
+            } else {
+                document.getElementById('discountRow').style.cssText = 'display: none !important';
+            }
+            
+            document.getElementById('subtotal').textContent = `Rp ${subtotal.toLocaleString('id')}`;
+            document.getElementById('total').textContent = `Rp ${(subtotal - discount).toLocaleString('id')}`;
+        }
+
+        function saveCart() { localStorage.setItem('breworder_cart', JSON.stringify(cart)); }
+        function updateCartBadge() {
+            const badge = document.getElementById('cartBadge');
+            const total = cart.reduce((sum, item) => sum + item.qty, 0);
+            badge.textContent = total;
+            badge.style.display = total > 0 ? 'block' : 'none';
+        }
+
+        // Voucher
+        function applyVoucher() {
+            const code = document.getElementById('voucherInput').value.toUpperCase();
+            if (code === 'KOPIENAK20') {
+                voucherApplied = true;
+                document.getElementById('voucherApplied').style.display = 'flex';
+                document.getElementById('voucherInput').value = '';
+                updateCartTotal();
+                showToast('Voucher berhasil digunakan!');
+            } else {
+                showToast('Kode voucher tidak valid');
+            }
+        }
+
+        function removeVoucher() {
+            voucherApplied = false;
+            document.getElementById('voucherApplied').style.display = 'none';
+            updateCartTotal();
+        }
+
+        // Payment
+        function selectPayment(el) {
+            document.querySelectorAll('[data-payment]').forEach(b => b.classList.remove('selected'));
+            el.classList.add('selected');
+        }
+
+        // Order
+        function placeOrder() {
+            if (cart.length === 0) return;
+            
+            const loading = document.getElementById('loadingOverlay');
+            loading.classList.add('show');
+            
+            setTimeout(() => {
+                const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+                const discount = voucherApplied ? subtotal * 0.2 : 0;
+                
+                const order = {
+                    id: 'BRW' + String(Date.now()).slice(-6),
+                    date: new Date().toISOString(),
+                    items: [...cart],
+                    subtotal,
+                    discount,
+                    total: subtotal - discount,
+                    status: 'processing',
+                    branch: document.getElementById('selectedBranch').textContent
+                };
+                
+                activeOrder = order;
+                localStorage.setItem('breworder_active', JSON.stringify(activeOrder));
+                
+                orderHistory.unshift(order);
+                localStorage.setItem('breworder_history', JSON.stringify(orderHistory));
+                
+                cart = [];
+                saveCart();
+                voucherApplied = false;
+                updateCartBadge();
+                
+                loading.classList.remove('show');
+                
+                showOrderStatus();
+                simulateOrderProgress();
+            }, 2000);
+        }
+
+        function showOrderStatus() {
+            if (!activeOrder) return;
+            
+            document.getElementById('orderNumber').textContent = '#' + activeOrder.id;
+            document.getElementById('orderDetails').innerHTML = activeOrder.items.map(item => `
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span>${item.icon} ${item.name} x${item.qty}</span>
+                    <span>Rp ${(item.price * item.qty).toLocaleString('id')}</span>
+                </div>
+            `).join('') + `
+                <hr>
+                <div class="d-flex justify-content-between">
+                    <strong>Total</strong>
+                    <strong>Rp ${activeOrder.total.toLocaleString('id')}</strong>
+                </div>
+            `;
+            
+            updateStatusUI();
+            
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById('orderStatusPage').classList.add('active');
+        }
+
+        function updateStatusUI() {
+            const steps = ['step1', 'step2', 'step3'];
+            steps.forEach(s => {
+                document.getElementById(s).classList.remove('active', 'completed');
+            });
+            
+            if (activeOrder.status === 'received') {
+                document.getElementById('step1').classList.add('active');
+                document.getElementById('statusMessage').textContent = 'Pesanan diterima!';
+                document.getElementById('estimatedTime').textContent = '~10 menit';
+            } else if (activeOrder.status === 'processing') {
+                document.getElementById('step1').classList.add('completed');
+                document.getElementById('step2').classList.add('active');
+                document.getElementById('statusMessage').textContent = 'Barista sedang menyiapkan pesananmu...';
+                document.getElementById('estimatedTime').textContent = '~7 menit';
+            } else if (activeOrder.status === 'ready') {
+                document.getElementById('step1').classList.add('completed');
+                document.getElementById('step2').classList.add('completed');
+                document.getElementById('step3').classList.add('active');
+                document.getElementById('statusMessage').textContent = '🎉 Pesanan siap diambil!';
+                document.getElementById('estimatedTime').textContent = 'Siap!';
+            }
+        }
+
+        function simulateOrderProgress() {
+            setTimeout(() => {
+                if (activeOrder) {
+                    activeOrder.status = 'processing';
+                    localStorage.setItem('breworder_active', JSON.stringify(activeOrder));
+                    updateStatusUI();
+                    showNotification('Pesanan sedang diproses');
+                }
+            }, 3000);
+            
+            setTimeout(() => {
+                if (activeOrder) {
+                    activeOrder.status = 'ready';
+                    localStorage.setItem('breworder_active', JSON.stringify(activeOrder));
+                    updateStatusUI();
+                    showNotification('🎉 Pesanan siap diambil!');
+                    
+                    setTimeout(() => {
+                        new bootstrap.Modal(document.getElementById('ratingModal')).show();
+                    }, 1000);
+                }
+            }, 8000);
+        }
+
+        function checkOrderStatus() {
+            if (activeOrder && activeOrder.status !== 'ready') {
+                showOrderStatus();
+            }
+        }
+
+        function showActiveOrder() {
+            if (activeOrder) showOrderStatus();
+            else showToast('Tidak ada pesanan aktif');
+        }
+
+        // History
+        function renderHistory() {
+            const list = document.getElementById('historyList');
+            
+            if (orderHistory.length === 0) {
+                list.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-receipt"></i>
+                        <h4>Belum Ada Pesanan</h4>
+                        <p>Riwayat pesananmu akan muncul di sini</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            list.innerHTML = orderHistory.map(order => `
+                <div class="card-custom">
+                    <div class="d-flex justify-content-between mb-2">
+                        <strong>#${order.id}</strong>
+                        <small style="color: #888;">${new Date(order.date).toLocaleDateString('id')}</small>
+                    </div>
+                    <div style="font-size: 0.85rem; color: #666; margin-bottom: 10px;">
+                        ${order.items.map(i => i.name).join(', ')}
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="menu-price">Rp ${order.total.toLocaleString('id')}</span>
+                        <button class="btn btn-sm btn-outline-coffee" onclick="reorder('${order.id}')">
+                            <i class="fas fa-redo me-1"></i>Pesan Lagi
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function showOrders() {
+            navigateTo('history');
+            renderHistory();
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        }
+
+        function reorder(orderId) {
+            const order = orderHistory.find(o => o.id === orderId);
+            if (order) {
+                order.items.forEach(item => {
+                    cart.push({ ...item, cartId: Date.now() + Math.random() });
+                });
+                saveCart();
+                updateCartBadge();
+                navigateTo('cart');
+                showToast('Item ditambahkan ke keranjang');
+            }
+        }
+
+        // Rating
+        function setRating(rating) {
+            currentRating = rating;
+            document.querySelectorAll('#ratingStars i').forEach((star, i) => {
+                star.classList.toggle('active', i < rating);
+            });
+        }
+
+        function submitRating() {
+            showToast('Terima kasih atas feedback-mu! ☕');
+            bootstrap.Modal.getInstance(document.getElementById('ratingModal')).hide();
+            
+            activeOrder = null;
+            localStorage.removeItem('breworder_active');
+            navigateTo('home');
+            renderRecommended();
+        }
+
+        // Branch
+        function showBranchModal() {
+            new bootstrap.Modal(document.getElementById('branchModal')).show();
+        }
+
+        function selectBranch(el) {
+            document.querySelectorAll('.branch-card').forEach(b => b.classList.remove('selected'));
+            el.classList.add('selected');
+            document.getElementById('selectedBranch').textContent = el.dataset.branch;
+            bootstrap.Modal.getInstance(document.getElementById('branchModal')).hide();
+        }
+
+        // Dark Mode
+        function toggleDarkMode() {
+            document.body.classList.toggle('dark-mode');
+            const isDark = document.body.classList.contains('dark-mode');
+            localStorage.setItem('breworder_dark', isDark);
+            document.getElementById('darkModeSwitch').checked = isDark;
+            
+            const icon = document.getElementById('darkModeToggle');
+            icon.classList.toggle('fa-moon', !isDark);
+            icon.classList.toggle('fa-sun', isDark);
+        }
+
+        document.getElementById('darkModeToggle').addEventListener('click', toggleDarkMode);
+
+        // Notifications
+        function showNotification(message) {
+            if ('Notification' in window && Notification.permission === 'granted') {
+                new Notification('BrewOrder', { body: message, icon: '☕' });
+            }
+            showToast(message);
+        }
+
+        function showNotifications() {
+            if ('Notification' in window && Notification.permission !== 'granted') {
+                Notification.requestPermission();
+            }
+            showToast('Notifikasi aktif');
+        }
+
+        // Toast
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+
+        // Service Worker Registration
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('data:application/javascript,' + encodeURIComponent(`
+                const CACHE_NAME = 'breworder-v1';
+                const urlsToCache = ['/'];
+                
+                self.addEventListener('install', e => {
+                    e.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(urlsToCache)));
+                });
+                
+                self.addEventListener('fetch', e => {
+                    e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
+                });
+            `)).then(() => console.log('SW registered')).catch(() => {});
+        }
+    </script>
+
+    <!-- Web App Manifest (inline for single file) -->
+    <script>
+        const manifest = {
+            name: "BrewOrder - Pesan Kopi",
+            short_name: "BrewOrder",
+            description: "Pesan kopi favoritmu tanpa antre",
+            start_url: ".",
+            display: "standalone",
+            background_color: "#F8EAD8",
+            theme_color: "#5A3E2B",
+            icons: [{
+                src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☕</text></svg>",
+                sizes: "512x512",
+                type: "image/svg+xml"
+            }]
+        };
+        
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+        const manifestURL = URL.createObjectURL(blob);
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = manifestURL;
+        document.head.appendChild(link);
+    </script>
+</body>
+</html>
